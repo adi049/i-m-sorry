@@ -1,0 +1,1 @@
+*{box-sizing:border-box}html,body,main{margin:0;width:100%;height:100%;overflow:hidden;background:#080508}main{height:100dvh;position:relative}canvas{display:block;width:100%;height:100%;touch-action:manipulation}#loading{position:absolute;inset:0;display:grid;place-items:center;background:#080508;color:#e9a3ba;font:38px Georgia;transition:opacity .7s;pointer-events:none}

@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
-const photo=new Image();photo.src='assets/photo.webp?v=5';
+const photo=new Image();photo.src='assets/photo.webp?v=6';
 let w,h,dpr,particles=[],start,portrait,stars=[];
 const rand=i=>{const v=Math.sin(i*127.1+31.7)*43758.5453;return v-Math.floor(v)};
 const clamp=x=>Math.max(0,Math.min(1,x));const ease=x=>{x=clamp(x);return x*x*(3-2*x)};const mix=(a,b,t)=>a+(b-a)*t;

@@ -1,0 +1,25 @@
+(() => {
+'use strict';
+const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
+const photo=new Image();photo.src='assets/photo.webp?v=5';
+let w,h,dpr,particles=[],start,portrait,stars=[];
+const rand=i=>{const v=Math.sin(i*127.1+31.7)*43758.5453;return v-Math.floor(v)};
+const clamp=x=>Math.max(0,Math.min(1,x));const ease=x=>{x=clamp(x);return x*x*(3-2*x)};const mix=(a,b,t)=>a+(b-a)*t;
+function resize(){w=window.innerWidth;h=window.innerHeight;dpr=Math.min(window.devicePixelRatio||1,1.5);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);build()}
+function build(){
+ const mask=document.createElement('canvas');mask.width=300;mask.height=300;let m=mask.getContext('2d');m.fillStyle='#fff';m.font='bold 280px Georgia';m.textAlign='center';m.textBaseline='middle';m.fillText('I',150,155);let data=m.getImageData(0,0,300,300).data,pts=[];for(let y=0;y<300;y+=2)for(let x=0;x<300;x+=2)if(data[(y*300+x)*4+3]>128)pts.push([x/300-.5,y/300-.5]);
+ let count=w<600?850:1400;particles=[];for(let i=0;i<count;i++){let p=pts[Math.floor(rand(i+300)*pts.length)],hx=0,hy=0;for(let k=0;k<120;k++){hx=rand(i*107+k*7+3)*2-1;hy=rand(i*197+k*13+4)*2-1;let x=hx*1.25,y=-hy*1.25;if((x*x+y*y-1)**3-x*x*y*y*y<=0)break}particles.push({x:rand(i+1),y:rand(i+1000),ix:p[0],iy:p[1],hx,hy,s:rand(i+800),phase:rand(i+1800)*6.28})}
+ stars=Array.from({length:w<600?38:75},(_,i)=>({x:rand(i+5000),y:rand(i+6000),s:rand(i+7000),p:rand(i+8000)*6.28}));
+}
+function makePortrait(){let sw=photo.naturalWidth,sh=photo.naturalHeight;let source=document.createElement('canvas');source.width=sw;source.height=sh;let s=source.getContext('2d',{willReadFrequently:true});s.drawImage(photo,0,0);let data=s.getImageData(0,0,sw,sh).data;let out=document.createElement('canvas');out.width=sw;out.height=sh;let c=out.getContext('2d');c.font='4.5px Georgia';c.textBaseline='top';for(let y=0;y<sh;y+=5){for(let x=0;x<sw;x+=19){let j=(Math.min(sh-1,Math.floor(y+2))*sw+Math.min(sw-1,Math.floor(x+9)))*4;c.fillStyle=`rgb(${Math.min(255,data[j]+80)},${Math.min(255,data[j+1]+60)},${Math.min(255,data[j+2]+68)})`;c.fillText('I Love You',x,y)}}portrait=out}
+function background(t){let g=ctx.createRadialGradient(w/2,h/2,0,w/2,h/2,Math.max(w,h)*.7);g.addColorStop(0,'#21101a');g.addColorStop(.55,'#100910');g.addColorStop(1,'#060406');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);for(const p of stars){ctx.globalAlpha=.12+.2*(.5+.5*Math.sin(t*.001+p.p));ctx.fillStyle='#f4abc4';ctx.beginPath();ctx.arc(p.x*w,p.y*h,.4+p.s*1.1,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1}
+function words(t){let part=t<2000?0:t<4000?1:2;let tr=part===0?0:ease((t-(part===1?2000:4000))/650);let fade=1-ease((t-6000)/700);if(fade<=0)return;let size=Math.min(w*.82,h*.72),cx=w/2,cy=h/2;ctx.textBaseline='middle';for(let i=0;i<particles.length;i++){let p=particles[i],x0=p.x*w,y0=p.y*h,xi=cx+p.ix*size*1.15,yi=cy+p.iy*size*1.15,xh=cx+p.hx*size*.58,yh=cy+p.hy*size*.58;let x=part===0?x0:part===1?mix(x0,xi,tr):mix(xi,xh,tr),y=part===0?y0:part===1?mix(y0,yi,tr):mix(yi,yh,tr);let opacity=part===0?ease((t-p.s*250)/450):1;ctx.globalAlpha=fade*opacity*(.55+p.s*.4);ctx.fillStyle=part===2?'#ffa6c2':'#fff5f7';ctx.font=`${part===0?7+p.s*4:5+p.s*2}px Georgia`;ctx.fillText("I'm Sorry",x+Math.sin(t*.0007+p.phase)*2,y+Math.cos(t*.0007+p.phase)*2)}ctx.globalAlpha=1}
+function heart(cx,cy,scale){ctx.beginPath();for(let i=0;i<=160;i++){let a=i/160*Math.PI*2,x=16*Math.sin(a)**3,y=-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a));i?ctx.lineTo(cx+x*scale,cy+y*scale):ctx.moveTo(cx+x*scale,cy+y*scale)}ctx.closePath()}
+function ending(t){let a=ease((t-6000)/800);if(a<=0||!portrait)return;let fit=Math.min(w*.93/photo.naturalWidth,h*.92/photo.naturalHeight),zoom=mix(1.08,1,ease((t-6000)/3500));let pw=photo.naturalWidth*fit*zoom,ph=photo.naturalHeight*fit*zoom,cx=w/2,cy=h/2;
+ ctx.save();ctx.globalAlpha=a*.38;ctx.strokeStyle='#ff9cbd';ctx.lineWidth=1.3;ctx.shadowColor='#ff669e';ctx.shadowBlur=20;heart(cx,cy,Math.max(pw/26,ph/31));ctx.stroke();ctx.restore();
+ // Keep the source photograph visible under the text layer for facial clarity.
+ ctx.save();ctx.globalAlpha=a;ctx.shadowColor='#e65587';ctx.shadowBlur=28;ctx.drawImage(photo,cx-pw/2,cy-ph/2,pw,ph);ctx.shadowBlur=0;ctx.globalAlpha=a*.62;ctx.drawImage(portrait,cx-pw/2,cy-ph/2,pw,ph);ctx.restore();
+ ctx.save();ctx.globalAlpha=a*.6;ctx.fillStyle='#ffc2d3';ctx.font=`${w<600?8:10}px Georgia`;for(const p of stars){let x=p.x*w+Math.sin(t*.0005+p.p)*7,y=((p.y*h-(t-6000)*(.004+p.s*.004))%h+h)%h;ctx.fillText('I Love You',x,y)}ctx.restore()}
+function frame(now){if(start===undefined)start=now;let t=now-start;ctx.clearRect(0,0,w,h);background(t);words(t);ending(t);requestAnimationFrame(frame)}
+window.addEventListener('resize',resize);resize();photo.decode().then(()=>{makePortrait();document.getElementById('loading').style.opacity=0;requestAnimationFrame(frame)}).catch(()=>{document.getElementById('loading').textContent='Photo not found';});
+})();
